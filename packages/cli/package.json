@@ -1,0 +1,31 @@
+{
+  "name": "@waoss/cli",
+  "version": "0.1.0",
+  "description": "The waoss command.",
+  "license": "MIT",
+  "type": "module",
+  "bin": {
+    "waoss": "./dist/bin.js"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "engines": {
+    "node": ">=20.19"
+  },
+  "dependencies": {
+    "@waoss/agents": "workspace:*",
+    "@waoss/core": "workspace:*",
+    "@waoss/providers": "workspace:*",
+    "@waoss/tools": "workspace:*",
+    "@waoss/workspace": "workspace:*",
+    "commander": "^13.1.0",
+    "zod": "^4.6.0"
+  }
+}

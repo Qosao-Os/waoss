@@ -1,0 +1,23 @@
+{
+  "name": "@waoss/providers",
+  "version": "0.1.0",
+  "description": "Model provider adapters for OpenAI and OpenAI-compatible servers.",
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "engines": {
+    "node": ">=20.19"
+  },
+  "dependencies": {
+    "@waoss/core": "workspace:*",
+    "zod": "^4.6.0"
+  }
+}

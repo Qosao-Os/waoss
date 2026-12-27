@@ -1,0 +1,41 @@
+{
+  "name": "waoss-monorepo",
+  "version": "0.1.0",
+  "private": true,
+  "description": "The open framework for building intelligent coding agents.",
+  "license": "MIT",
+  "type": "module",
+  "packageManager": "pnpm@10.28.0",
+  "engines": {
+    "node": ">=20.19"
+  },
+  "scripts": {
+    "build": "tsc -b",
+    "clean": "tsc -b --clean",
+    "typecheck": "tsc -b && tsc -p tsconfig.tests.json",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "check": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm test",
+    "waoss": "node packages/cli/dist/bin.js"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.0",
+    "@types/node": "^22.20.1",
+    "@waoss/agents": "workspace:*",
+    "@waoss/cli": "workspace:*",
+    "@waoss/core": "workspace:*",
+    "@waoss/providers": "workspace:*",
+    "@waoss/tools": "workspace:*",
+    "@waoss/workspace": "workspace:*",
+    "eslint": "^10.16.0",
+    "prettier": "^3.10.2",
+    "tsx": "^4.23.0",
+    "typescript": "~6.0.3",
+    "typescript-eslint": "^8.74.0",
+    "vitest": "^4.1.0",
+    "zod": "^4.6.0"
+  }
+}

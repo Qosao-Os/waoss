@@ -1,0 +1,24 @@
+{
+  "name": "@waoss/tools",
+  "version": "0.1.0",
+  "description": "Tool registry, permissions and the built-in coding tools.",
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "engines": {
+    "node": ">=20.19"
+  },
+  "dependencies": {
+    "@waoss/core": "workspace:*",
+    "@waoss/workspace": "workspace:*",
+    "zod": "^4.6.0"
+  }
+}

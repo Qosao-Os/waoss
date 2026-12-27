@@ -1,0 +1,11 @@
+{
+  "files": [],
+  "references": [
+    { "path": "packages/core" },
+    { "path": "packages/workspace" },
+    { "path": "packages/tools" },
+    { "path": "packages/providers" },
+    { "path": "packages/agents" },
+    { "path": "packages/cli" }
+  ]
+}
