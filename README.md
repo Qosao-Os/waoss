@@ -24,10 +24,10 @@ honest about what is missing: see the [roadmap](#roadmap).
 ## Install
 
 You need Node.js 20.19 or newer, git 2.26 or newer, and pnpm (`corepack enable` gets it
-for you). WAOSS is not on npm yet, so build it from source. Put your clone URL below.
+for you). WAOSS is not on npm yet, so build it from source.
 
 ```sh
-git clone https://github.com/YOUR-NAME/waoss.git
+git clone https://github.com/Qosao-Os/waoss.git
 cd waoss
 corepack enable
 pnpm install
