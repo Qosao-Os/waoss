@@ -1,5 +1,6 @@
 import { WaossError } from "@waoss/core";
 import { z } from "zod";
+import { runInContainer } from "../container.js";
 import { findExecutable, runProcess, safeEnv } from "../process.js";
 import { defineTool, type Tool } from "../tool.js";
 
@@ -8,6 +9,7 @@ export interface TestRunnerOptions {
   command: readonly string[];
   /** Extra environment variables the tests need, by name. */
   passEnv?: readonly string[];
+  sandboxImage?: string | undefined;
   timeoutMs?: number;
   env?: NodeJS.ProcessEnv;
 }
@@ -15,7 +17,14 @@ export interface TestRunnerOptions {
 const MAX_OUTPUT_BYTES = 12_000;
 
 export function createTestTool(options: TestRunnerOptions): Tool {
-  const { command, passEnv = [], timeoutMs = 5 * 60_000, env = process.env } = options;
+  const {
+    command,
+    passEnv = [],
+    sandboxImage: configuredImage,
+    timeoutMs = 5 * 60_000,
+    env = process.env,
+  } = options;
+  const sandboxImage = configuredImage?.trim() || undefined;
   const [program, ...args] = command;
   if (!program) throw new WaossError("invalid_tool", "The test command is empty.");
   const shown = command.join(" ");
@@ -35,13 +44,31 @@ export function createTestTool(options: TestRunnerOptions): Tool {
       truncated: z.boolean(),
     }),
     // A little longer than the process timeout, so we report that one and not this one.
-    timeoutMs: timeoutMs + 5_000,
+    timeoutMs: timeoutMs + 15_000,
     describe() {
       const extra = passEnv.length ? `\nAlso passes: ${passEnv.join(", ")}` : "";
-      return `Run: ${shown}\nThis executes code from the project, including anything just written.${extra}`;
+      const sandbox = sandboxImage
+        ? `\nRuns in Docker image ${sandboxImage}, with no network. The project directory remains writable.`
+        : "\nThis executes code from the project, including anything just written.";
+      return `Run: ${shown}${sandbox}${extra}`;
     },
     async handler(_input, { workspace, signal }) {
       const cwd = workspace.root;
+      if (sandboxImage) {
+        const result = await runInContainer({
+          image: sandboxImage,
+          workspaceRoot: cwd,
+          workingDirectory: ".",
+          command,
+          env,
+          passEnv,
+          signal,
+          timeoutMs,
+          maxOutputBytes: MAX_OUTPUT_BYTES,
+        });
+        return { command: shown, passed: result.exitCode === 0 && !result.timedOut, ...result };
+      }
+
       const executable = await findExecutable(program, { cwd, env });
       if (!executable) throw new WaossError("spawn_failed", `Cannot find the program ${program}.`);
 

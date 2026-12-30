@@ -41,6 +41,7 @@ function buildProgram(io: CliIO, finish: (code: number) => void): Command {
     .option("-m, --model <id>", "model to use")
     .option("--provider <name>", `one of ${Object.keys(PROVIDER_PRESETS).join(", ")}`)
     .option("--base-url <url>", "OpenAI-compatible server, e.g. http://localhost:11434/v1")
+    .option("--sandbox-image <image>", "run tests and commands inside a local Docker container")
     .addOption(new Option("--api <name>", "wire format").choices(["responses", "chat-completions"]))
     .option("--lite", "smaller requests, for phones (on by default in Termux)")
     .option("--no-lite", "turn lite mode off")

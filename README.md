@@ -118,9 +118,16 @@ itself.
 - Commands run without a shell. `sudo` is always refused.
 - The dashboard listens on your own machine only and needs a token.
 
-**This is not a sandbox.** Your tests are code, and the agent may have just edited that
-code. A command you approve can do anything you can do, and `undo` does not reverse it.
-Use a container or VM for projects you do not trust. Read
+For containerized tests and commands, pull a trusted image and set
+`WAOSS_SANDBOX_IMAGE=<image>` or pass `--sandbox-image <image>`. Docker runs it without
+network access, with a read-only container filesystem and resource limits. The project
+directory is still mounted writable, and files inside it (including excluded secrets)
+remain accessible to the command.
+
+**Neither mode is a perfect sandbox.** Without `--sandbox-image`, approved commands run
+with your user's host access. Docker containers can have vulnerabilities, and an approved
+command can still change any project file. Use a disposable VM for projects you do not
+trust. Read
 [docs/security.md](docs/security.md) before relying on any of this, and
 [SECURITY.md](SECURITY.md) to report a problem.
 

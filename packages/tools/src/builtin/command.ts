@@ -1,12 +1,14 @@
 import path from "node:path";
 import { WaossError } from "@waoss/core";
 import { z } from "zod";
+import { runInContainer } from "../container.js";
 import { findExecutable, runProcess, safeEnv } from "../process.js";
 import { defineTool, type Tool, type ToolContext } from "../tool.js";
 
 export interface CommandToolOptions {
   /** Programs that may run without asking, chosen by the user. Never taken from a project. */
   allowed?: readonly string[];
+  sandboxImage?: string | undefined;
   env?: NodeJS.ProcessEnv;
 }
 
@@ -57,6 +59,7 @@ function isPreapproved(command: string[], allowed: Set<string>, context: ToolCon
 
 export function createCommandTool(options: CommandToolOptions = {}): Tool {
   const { env = process.env } = options;
+  const sandboxImage = options.sandboxImage?.trim() || undefined;
   const allowed = new Set(options.allowed ?? []);
 
   const tool = defineTool({
@@ -85,7 +88,9 @@ export function createCommandTool(options: CommandToolOptions = {}): Tool {
       const where = cwd === "." ? "" : ` (in ${cwd})`;
       return [
         `Run: ${shown.join(" ")}${where}`,
-        "A command is not limited to the project, can read secret files, and cannot be undone.",
+        sandboxImage
+          ? `Runs in Docker image ${sandboxImage}, with no network. The project directory remains writable.`
+          : "A command is not limited to the project, can read secret files, and cannot be undone.",
       ].join("\n");
     },
     async handler({ command, cwd, timeoutSeconds }, { workspace, signal }) {
@@ -93,9 +98,23 @@ export function createCommandTool(options: CommandToolOptions = {}): Tool {
       if (NEVER_RUN.has(programName(program))) {
         throw new WaossError("command_refused", `WAOSS never runs ${program}.`);
       }
-      const directory = (await workspace.resolve(cwd)).absolute;
+      const directory = await workspace.resolve(cwd);
+      if (sandboxImage) {
+        return runInContainer({
+          image: sandboxImage,
+          workspaceRoot: workspace.root,
+          workingDirectory: directory.relative,
+          command,
+          env,
+          signal,
+          timeoutMs: timeoutSeconds * 1000,
+          maxOutputBytes: MAX_OUTPUT_BYTES,
+          keep: "end",
+        });
+      }
+
       const executable = await findExecutable(program, {
-        cwd: directory,
+        cwd: directory.absolute,
         env,
         skipInside: workspace.root,
       });
@@ -115,7 +134,7 @@ export function createCommandTool(options: CommandToolOptions = {}): Tool {
 
       function run() {
         return {
-          cwd: directory,
+          cwd: directory.absolute,
           env: safeEnv(env),
           signal,
           timeoutMs: timeoutSeconds * 1000,

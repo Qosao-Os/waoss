@@ -19,6 +19,7 @@ Added
 - `delete_file` and `run_command` tools, with separate permissions for deleting,
   commands, git and publishing
 - Documentation generator (`waoss docs`)
+- Optional Docker sandbox for test and command execution
 
 Changed
 

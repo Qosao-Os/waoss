@@ -13,6 +13,7 @@ export { searchFilesTool, searchTextTool };
 export type { CommandToolOptions, TestRunnerOptions };
 export { createGitWriteTools };
 export { collectGitChanges } from "./git.js";
+export { runInContainer } from "../container.js";
 export * from "./github.js";
 
 export interface BuiltinToolOptions {
@@ -20,6 +21,8 @@ export interface BuiltinToolOptions {
   tests?: TestRunnerOptions;
   /** Programs run_command may start without asking. */
   allowedCommands?: readonly string[];
+  /** Run command and test tools in this Docker image. */
+  sandboxImage?: string | undefined;
   /** The GitHub tools only exist when the repository is known. */
   github?: GitHubOptions;
   env?: NodeJS.ProcessEnv;
@@ -31,13 +34,19 @@ export function createBuiltinTools(options: BuiltinToolOptions = {}): Tool[] {
     readFileTool,
     writeFileTool,
     deleteFileTool,
-    createCommandTool({ env, allowed: options.allowedCommands }),
+    createCommandTool({
+      env,
+      allowed: options.allowedCommands,
+      sandboxImage: options.sandboxImage,
+    }),
     listDirectoryTool,
     searchFilesTool,
     searchTextTool,
     ...createGitTools(env),
     ...createGitWriteTools(env),
     ...(options.github ? createGitHubTools({ env, ...options.github }) : []),
-    ...(options.tests ? [createTestTool({ env, ...options.tests })] : []),
+    ...(options.tests
+      ? [createTestTool({ env, sandboxImage: options.sandboxImage, ...options.tests })]
+      : []),
   ];
 }

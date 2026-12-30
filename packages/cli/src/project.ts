@@ -35,6 +35,7 @@ export interface GlobalFlags {
   provider?: string;
   baseUrl?: string;
   api?: string;
+  sandboxImage?: string;
   lite?: boolean;
 }
 
@@ -184,6 +185,7 @@ export function createRegistry(
   const tests = config.testCommand && { command: config.testCommand, passEnv: config.testEnv };
   const tools = createBuiltinTools({
     env: io.env,
+    sandboxImage: flags.sandboxImage || io.env["WAOSS_SANDBOX_IMAGE"] || user.sandboxImage,
     tests,
     // Only from you: flags and your own settings, never the project.
     allowedCommands: [...(user.allowedCommands ?? []), ...(flags.allowCommand ?? [])],

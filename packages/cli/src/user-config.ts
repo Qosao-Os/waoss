@@ -16,6 +16,8 @@ export const userConfigSchema = z.strictObject({
   baseUrl: z.string().min(1).optional(),
   /** Programs that may run without asking. */
   allowedCommands: z.array(z.string().min(1)).optional(),
+  /** Local Docker image used to isolate test and command processes. */
+  sandboxImage: z.string().min(1).optional(),
   lite: z.boolean().optional(),
   autoTest: z.boolean().optional(),
   review: z.boolean().optional(),

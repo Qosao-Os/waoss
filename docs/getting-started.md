@@ -48,24 +48,38 @@ You can also set `model`, `api`, `instructions`, `exclude`, `testEnv`, `limits`,
 | `version`                | Print the version                                         |
 
 Every command has `--help`. These options go with any of them: `-C <dir>`, `-m <model>`,
-`--provider <name>`, `--base-url <url>`, `--api <responses|chat-completions>`, `--lite`
-and `--no-lite`.
+`--provider <name>`, `--base-url <url>`, `--api <responses|chat-completions>`, `--lite`,
+`--no-lite` and `--sandbox-image <image>`.
+
+The optional Docker sandbox applies to `run_tests` and `run_command` tools. Pull the image
+beforehand; WAOSS never pulls an image automatically:
+
+```sh
+docker pull node:22-bookworm-slim
+waoss --sandbox-image node:22-bookworm-slim run "Run the tests and explain any failures"
+```
+
+Set `WAOSS_SANDBOX_IMAGE` to use the same local image by default. Choose an image that
+contains the tools your project needs. The container has no network, a read-only root
+filesystem, dropped capabilities, and resource limits. Your project is mounted
+read-write; see the [security model](security.md) for what this does and does not isolate.
 
 `run`, `team`, `agent`, `fix`, `docs` and `dashboard` also take:
 
-| Option                      | Meaning                                     |
-| --------------------------- | ------------------------------------------- |
-| `--allow-write`             | Edit files without asking                   |
-| `--allow-delete`            | Delete files without asking                 |
-| `--allow-execute`           | Run the tests without asking                |
-| `--allow-command <program>` | Run this program without asking, repeatable |
-| `--allow-git`               | Branch and commit without asking            |
-| `--read-only`               | No changes and no commands                  |
-| `--review`, `--no-review`   | Turn the model review on or off             |
-| `--no-test`                 | Do not run the tests after changes          |
-| `--continue`                | Carry on from the last conversation         |
-| `--max-iterations <n>`      | Most model calls for one task               |
-| `--timeout <seconds>`       | Time limit for one task                     |
+| Option                      | Meaning                                         |
+| --------------------------- | ----------------------------------------------- |
+| `--allow-write`             | Edit files without asking                       |
+| `--allow-delete`            | Delete files without asking                     |
+| `--allow-execute`           | Run the tests without asking                    |
+| `--allow-command <program>` | Run this program without asking, repeatable     |
+| `--allow-git`               | Branch and commit without asking                |
+| `--read-only`               | No changes and no commands                      |
+| `--review`, `--no-review`   | Turn the model review on or off                 |
+| `--no-test`                 | Do not run the tests after changes              |
+| `--continue`                | Carry on from the last conversation             |
+| `--max-iterations <n>`      | Most model calls for one task                   |
+| `--timeout <seconds>`       | Time limit for one task                         |
+| `--sandbox-image <image>`   | Run test and command tools in this Docker image |
 
 ## The interactive session
 
@@ -93,6 +107,7 @@ writes it, and you can edit it:
   "provider": "ollama",
   "model": "your-model-id",
   "allowedCommands": ["npm"],
+  "sandboxImage": "node:22-bookworm-slim",
   "autoTest": true,
   "review": false,
   "lite": false
