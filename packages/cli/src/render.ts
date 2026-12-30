@@ -7,9 +7,12 @@ export function createRenderer(
   options: { quiet?: boolean } = {},
 ): (event: AgentEvent) => void {
   let midLine = false;
-  const note = (text: string) => {
+  const endLine = () => {
     if (midLine) io.stdout.write("\n");
     midLine = false;
+  };
+  const note = (text: string) => {
+    endLine();
     io.stderr.write(`${text}\n`);
   };
 
@@ -22,6 +25,10 @@ export function createRenderer(
         midLine = !text.endsWith("\n");
         return;
       }
+      case "model_response":
+        // Other parts of the program print between turns, so a reply ends its own line.
+        endLine();
+        return;
       case "tool_started":
         note(`→ ${event.call.name} ${subject(event.call.arguments)}`.trimEnd());
         return;
@@ -41,10 +48,14 @@ export function createRenderer(
 }
 
 /** The one argument worth showing next to a tool's name. */
-function subject(raw: string): string {
+export function subject(raw: string): string {
   try {
     const args = JSON.parse(raw || "{}") as Record<string, unknown> | null;
-    const value = args?.["query"] ?? args?.["pattern"] ?? args?.["path"];
+    const command = args?.["command"];
+    if (Array.isArray(command))
+      return printable(command.join(" ")).replace(/\n/g, " ").slice(0, 80);
+    const value =
+      args?.["query"] ?? args?.["pattern"] ?? args?.["path"] ?? args?.["name"] ?? args?.["title"];
     return typeof value === "string" ? printable(value).replace(/\n/g, " ").slice(0, 80) : "";
   } catch {
     return ""; // The registry reports bad arguments. There is just nothing to show.

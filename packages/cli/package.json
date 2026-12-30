@@ -1,6 +1,6 @@
 {
   "name": "@waoss/cli",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "The waoss command.",
   "license": "MIT",
   "type": "module",
@@ -22,7 +22,9 @@
   "dependencies": {
     "@waoss/agents": "workspace:*",
     "@waoss/core": "workspace:*",
+    "@waoss/memory": "workspace:*",
     "@waoss/providers": "workspace:*",
+    "@waoss/server": "workspace:*",
     "@waoss/tools": "workspace:*",
     "@waoss/workspace": "workspace:*",
     "commander": "^13.1.0",

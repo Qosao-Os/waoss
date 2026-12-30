@@ -1,7 +1,7 @@
 import { fileURLToPath } from "node:url";
 import { defineConfig } from "vitest/config";
 
-const packages = ["agents", "cli", "core", "providers", "tools", "workspace"];
+const packages = ["agents", "cli", "core", "memory", "providers", "server", "tools", "workspace"];
 
 export default defineConfig({
   resolve: {

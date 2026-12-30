@@ -3,9 +3,11 @@
   "references": [
     { "path": "packages/core" },
     { "path": "packages/workspace" },
+    { "path": "packages/memory" },
     { "path": "packages/tools" },
     { "path": "packages/providers" },
     { "path": "packages/agents" },
+    { "path": "packages/server" },
     { "path": "packages/cli" }
   ]
 }

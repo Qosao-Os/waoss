@@ -26,11 +26,19 @@ export const configSchema = z.strictObject({
   testCommand: z.array(z.string().min(1)).min(1).optional(),
   testEnv: z.array(variableName).optional(),
   exclude: z.array(z.string().min(1)).optional(),
+  /** Run the tests after an agent changes files. On unless set to false. */
+  autoTest: z.boolean().optional(),
+  /** Have the model review every change before you accept it. */
+  review: z.boolean().optional(),
   permissions: z
     .strictObject({
       read: z.enum(["allow", "ask", "deny"]).optional(),
       write: restriction.optional(),
+      delete: restriction.optional(),
+      command: restriction.optional(),
       execute: restriction.optional(),
+      git: restriction.optional(),
+      publish: restriction.optional(),
     })
     .optional(),
   limits: z

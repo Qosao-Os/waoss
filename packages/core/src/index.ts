@@ -1,4 +1,5 @@
 export * from "./async.js";
+export * from "./diff.js";
 export * from "./errors.js";
 export * from "./execution.js";
 export * from "./messages.js";

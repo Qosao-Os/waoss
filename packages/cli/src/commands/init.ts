@@ -13,7 +13,7 @@ export async function init(flags: GlobalFlags & { force?: boolean }, io: CliIO):
   const config = {
     ...(flags.model && { model: flags.model }),
     ...(testCommand && { testCommand }),
-    permissions: { write: "ask", execute: "ask" },
+    permissions: { write: "ask", delete: "ask", command: "ask", execute: "ask" },
   };
 
   if (flags.force) {
@@ -40,8 +40,8 @@ export async function init(flags: GlobalFlags & { force?: boolean }, io: CliIO):
       : 'No test command found. Add "testCommand" to let agents run your tests.',
   );
   line(io.stdout, "\nNext:");
-  line(io.stdout, "  export OPENAI_API_KEY=...   (or WAOSS_BASE_URL for a local server)");
-  line(io.stdout, "  export WAOSS_MODEL=...      (`waoss models` lists them)");
+  line(io.stdout, "  export OPENAI_API_KEY=...   (or `waoss use groq|openrouter|ollama`)");
+  line(io.stdout, "  waoss use <provider> <model>   (`waoss models` lists them)");
   line(io.stdout, "  waoss doctor");
   return 0;
 }

@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <title>WAOSS</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="/style.css" />
+  </head>
+  <body>
+    <header>
+      <div class="where">
+        <h1>WAOSS</h1>
+        <p id="project"></p>
+      </div>
+      <form id="model-form">
+        <select id="provider" aria-label="Provider"></select>
+        <input
+          id="model"
+          aria-label="Model"
+          placeholder="Model"
+          autocomplete="off"
+          spellcheck="false"
+        />
+        <button>Use</button>
+      </form>
+    </header>
+
+    <nav aria-label="Sections">
+      <button type="button" data-view="chat" aria-current="page">Chat</button>
+      <button type="button" data-view="changes">Changes</button>
+      <button type="button" data-view="files">Files</button>
+      <button type="button" data-view="memory">Memory</button>
+    </nav>
+
+    <p id="status" role="status" hidden></p>
+
+    <main>
+      <section id="view-chat">
+        <div id="log" aria-live="polite">
+          <p class="empty">
+            Ask about this project or describe a change. Nothing is written or run until you allow
+            it.
+          </p>
+        </div>
+        <form id="composer">
+          <textarea
+            id="task"
+            rows="3"
+            aria-label="Task"
+            placeholder="Fix the failing date test"
+          ></textarea>
+          <div class="actions">
+            <select id="mode" aria-label="How to work">
+              <option value="chat">One agent</option>
+              <option value="team">Agent team</option>
+              <option value="review">Review my changes</option>
+            </select>
+            <button type="button" id="new">New conversation</button>
+            <span class="spacer"></span>
+            <button type="button" id="stop" hidden>Stop</button>
+            <button id="send" class="primary">Send</button>
+          </div>
+        </form>
+      </section>
+
+      <section id="view-changes" hidden>
+        <ul id="changes" class="list"></ul>
+      </section>
+
+      <section id="view-files" hidden>
+        <input
+          id="filter"
+          aria-label="Filter files"
+          placeholder="Filter files"
+          autocomplete="off"
+        />
+        <div class="split">
+          <ul id="files"></ul>
+          <pre id="file" tabindex="0">Choose a file to read it.</pre>
+        </div>
+      </section>
+
+      <section id="view-memory" hidden>
+        <form id="memory-form" class="inline">
+          <input
+            id="note"
+            aria-label="Preference"
+            placeholder="Use two spaces, never tabs"
+            autocomplete="off"
+          />
+          <button class="primary">Remember</button>
+        </form>
+        <ul id="notes" class="list"></ul>
+        <h2>Recent tasks</h2>
+        <ul id="tasks" class="list"></ul>
+      </section>
+    </main>
+
+    <script type="module" src="/app.js"></script>
+  </body>
+</html>

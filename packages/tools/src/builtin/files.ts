@@ -1,7 +1,7 @@
-import { REDACTED, WaossError } from "@waoss/core";
+import { stat } from "node:fs/promises";
+import { diffLines, REDACTED, WaossError } from "@waoss/core";
 import { WorkspaceError, type Workspace } from "@waoss/workspace";
 import { z } from "zod";
-import { diffLines } from "../diff.js";
 import { defineTool } from "../tool.js";
 
 /** How much of a file one read returns. Keeps results inside the agent's limit. */
@@ -72,12 +72,16 @@ export const writeFileTool = defineTool({
   async describe({ path, content }, { workspace }) {
     const before = await readExisting(workspace, path);
     if (before === undefined) {
-      const added = content.split("\n").map((line) => `+${line}`);
+      // The final newline does not start another line.
+      const added = content
+        .replace(/\n$/, "")
+        .split("\n")
+        .map((line) => `+${line}`);
       return [`New file ${path}`, ...added].join("\n");
     }
     return `Change ${path}\n${diffLines(before, content)}`;
   },
-  async handler({ path, content }, { workspace }) {
+  async handler({ path, content }, { workspace, recorder }) {
     const before = await readExisting(workspace, path);
     // The model only ever saw the placeholder, so writing it back would destroy the real value.
     if (occurrences(content, REDACTED) > occurrences(before ?? "", REDACTED)) {
@@ -86,7 +90,38 @@ export const writeFileTool = defineTool({
         `The new content contains "${REDACTED}", which would replace a real value. Edit around it by hand.`,
       );
     }
+    const { relative } = await workspace.resolve(path);
+    await recorder?.record({ path: relative, before: before ?? null, after: content });
     return workspace.writeFile(path, content);
+  },
+});
+
+export const deleteFileTool = defineTool({
+  name: "delete_file",
+  description: "Delete one text file.",
+  permission: "delete",
+  input: z.strictObject({
+    path: z.string().describe("Path relative to the project root."),
+  }),
+  output: z.object({ path: z.string(), deleted: z.boolean() }),
+  async describe({ path }, { workspace }) {
+    const before = await readExisting(workspace, path);
+    if (before === undefined) return `Delete ${path} (it does not exist)`;
+    const removed = before
+      .replace(/\n$/, "")
+      .split("\n")
+      .map((line) => `-${line}`);
+    return [`Delete ${path}`, ...removed].join("\n");
+  },
+  async handler({ path }, { workspace, recorder }) {
+    // Reading first limits deletion to files that can be put back.
+    const before = await readExisting(workspace, path);
+    if (before === undefined) throw new WaossError("not_found", `${path} does not exist.`);
+    const { relative, absolute } = await workspace.resolve(path);
+    const mode = (await stat(absolute)).mode & 0o777;
+    await recorder?.record({ path: relative, before, after: null, mode });
+    await workspace.deleteFile(path);
+    return { path: relative, deleted: true };
   },
 });
 

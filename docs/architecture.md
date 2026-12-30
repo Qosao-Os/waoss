@@ -3,7 +3,8 @@
 ```
 cli ──> agents ──> core <── providers
   │                  ↑
-  └────> tools ──> workspace
+  ├────> tools ──> workspace <── memory
+  └────> server
 ```
 
 `core` holds the types that the other packages agree on: messages, `ModelProvider`,
@@ -22,3 +23,16 @@ One run goes like this:
 
 Every file operation goes through `Workspace`. It is the only place that turns a path
 from the model into a path on disk.
+
+## Around the loop
+
+The CLI wraps a run in a few more steps (`packages/cli/src/task.ts`): open an undo
+record, add memory to the instructions, run, test, review, ask whether to keep the
+changes, and save the session.
+
+Tools that change files report the old and new content to a `ChangeRecorder`. The
+journal in `memory` is that recorder, and undo replays it backwards.
+
+`server` knows nothing about agents. It serves the page, checks who is asking, and calls
+a `Backend` interface that the CLI implements. The terminal and the browser therefore
+follow the same rules.

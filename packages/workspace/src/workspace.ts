@@ -1,5 +1,5 @@
 import { constants } from "node:fs";
-import { mkdir, open, readdir, realpath, stat } from "node:fs/promises";
+import { lstat, mkdir, open, readdir, realpath, stat, unlink } from "node:fs/promises";
 import path from "node:path";
 import { fromFsError, WorkspaceError } from "./errors.js";
 import { createExclusionMatcher, DEFAULT_IGNORED, DEFAULT_SECRETS } from "./exclusions.js";
@@ -155,6 +155,22 @@ export class Workspace {
       throw fromFsError(error, input);
     }
     return { path: target.relative, bytes, created: !target.exists };
+  }
+
+  /** Removes one regular file. Folders and symlinks are left alone. */
+  async deleteFile(input: string): Promise<{ path: string; mode: number }> {
+    const target = await this.resolveWritable(input);
+    try {
+      // lstat the path as asked: deleting through a link would remove its target.
+      const entry = await lstat(path.resolve(this.root, input));
+      if (!entry.isFile()) {
+        throw new WorkspaceError("not_a_file", input, `${input} is not a regular file.`);
+      }
+      await unlink(target.absolute);
+      return { path: target.relative, mode: entry.mode & 0o777 };
+    } catch (error) {
+      throw fromFsError(error, input);
+    }
   }
 
   async createDirectory(input: string): Promise<void> {

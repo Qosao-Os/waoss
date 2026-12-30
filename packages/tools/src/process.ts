@@ -53,22 +53,42 @@ const PASSED_THROUGH = [
   "HOMEPATH",
   "APPDATA",
   "LOCALAPPDATA",
+  // Termux needs these to find its own programs and to run "#!/usr/bin/env" scripts.
+  "PREFIX",
+  "TERMUX_VERSION",
+  "LD_PRELOAD",
+  "LD_LIBRARY_PATH",
+  "ANDROID_ROOT",
+  "ANDROID_DATA",
 ];
 
+const TERMUX_ONLY = new Set(["LD_PRELOAD", "LD_LIBRARY_PATH", "PREFIX"]);
+
+/** Never handed to a child process, even when asked for by name. */
 export const PROVIDER_KEY_VARIABLES = [
   "OPENAI_API_KEY",
+  "OPENROUTER_API_KEY",
+  "GROQ_API_KEY",
+  "GITHUB_TOKEN",
+  "GH_TOKEN",
   "WAOSS_API_KEY",
   "ANTHROPIC_API_KEY",
   "GEMINI_API_KEY",
   "GOOGLE_API_KEY",
 ];
 
+export function isTermux(env: NodeJS.ProcessEnv): boolean {
+  return Boolean(env["TERMUX_VERSION"] || env["PREFIX"]?.includes("com.termux"));
+}
+
 export function safeEnv(
   source: NodeJS.ProcessEnv,
   extra: readonly string[] = [],
 ): Record<string, string> {
   const env: Record<string, string> = { NO_COLOR: "1" };
+  const termux = isTermux(source);
   for (const name of [...PASSED_THROUGH, ...extra]) {
+    if (TERMUX_ONLY.has(name) && !termux && !extra.includes(name)) continue;
     const value = source[name];
     if (value !== undefined && !PROVIDER_KEY_VARIABLES.includes(name.toUpperCase())) {
       env[name] = value;

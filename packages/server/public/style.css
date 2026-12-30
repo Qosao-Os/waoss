@@ -1,0 +1,372 @@
+:root {
+  --ground: #f6f8fb;
+  --surface: #ffffff;
+  --ink: #16202b;
+  --muted: #5a6878;
+  --line: #d4dce5;
+  --accent: #1c59c4;
+  --accent-ink: #ffffff;
+  --add: #146c3f;
+  --add-ground: #e4f4ea;
+  --remove: #a8231c;
+  --remove-ground: #fcebe9;
+  --wait: #92600a;
+  --wait-ground: #fff5dc;
+  --mono: ui-monospace, "Cascadia Code", "DejaVu Sans Mono", Menlo, Consolas, monospace;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --ground: #131920;
+    --surface: #1b232c;
+    --ink: #e5ecf3;
+    --muted: #98a7b7;
+    --line: #2f3b48;
+    --accent: #7fb0ff;
+    --accent-ink: #0c1622;
+    --add: #82d6a5;
+    --add-ground: #15301f;
+    --remove: #ff9d95;
+    --remove-ground: #391b1b;
+    --wait: #e8bb5b;
+    --wait-ground: #30270f;
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+body {
+  margin: 0;
+  background: var(--ground);
+  color: var(--ink);
+  font:
+    16px/1.5 system-ui,
+    -apple-system,
+    "Segoe UI",
+    Roboto,
+    sans-serif;
+}
+
+header,
+nav,
+main,
+#status {
+  max-width: 56rem;
+  margin: 0 auto;
+  padding-inline: 16px;
+}
+
+header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  padding-block: 12px 4px;
+}
+
+h1 {
+  margin: 0;
+  font-size: 1.25rem;
+  letter-spacing: 0.02em;
+}
+
+h2 {
+  font-size: 1rem;
+  margin: 24px 0 8px;
+}
+
+#project {
+  margin: 0;
+  color: var(--muted);
+  font: 0.8rem/1.4 var(--mono);
+  overflow-wrap: anywhere;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 7px 12px;
+  min-width: 0;
+}
+
+button {
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: default;
+  opacity: 0.55;
+}
+
+button.primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-ink);
+  font-weight: 600;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+#model-form,
+.inline {
+  display: flex;
+  gap: 8px;
+}
+
+#model-form input {
+  width: 15rem;
+}
+
+nav {
+  display: flex;
+  gap: 4px;
+  border-bottom: 1px solid var(--line);
+}
+
+nav button {
+  border: 0;
+  border-bottom: 3px solid transparent;
+  border-radius: 0;
+  background: none;
+  color: var(--muted);
+}
+
+nav button[aria-current="page"] {
+  color: var(--ink);
+  border-bottom-color: var(--accent);
+  font-weight: 600;
+}
+
+#status {
+  margin-block: 8px 0;
+  color: var(--remove);
+}
+
+main {
+  padding-block: 16px;
+}
+
+#view-chat {
+  display: flex;
+  flex-direction: column;
+  min-height: calc(100vh - 150px);
+  min-height: calc(100dvh - 150px);
+}
+
+#log {
+  flex: 1;
+  padding-bottom: 16px;
+}
+
+.empty {
+  color: var(--muted);
+  max-width: 40rem;
+}
+
+.said {
+  margin: 20px 0 8px;
+  padding-left: 12px;
+  border-left: 3px solid var(--accent);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.reply,
+.note,
+.step {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  margin: 6px 0;
+}
+
+.reply {
+  max-width: 44rem;
+}
+
+.note,
+.step {
+  color: var(--muted);
+  font: 0.85rem/1.5 var(--mono);
+}
+
+/* The one thing that asks for attention: a question waiting for an answer. */
+.ask {
+  margin: 14px 0;
+  border: 2px solid var(--wait);
+  border-radius: 8px;
+  background: var(--surface);
+  overflow: hidden;
+}
+
+.ask h2 {
+  margin: 0;
+  padding: 8px 12px;
+  background: var(--wait-ground);
+  color: var(--wait);
+}
+
+.ask pre {
+  margin: 0;
+  max-height: 50vh;
+  border: 0;
+  border-radius: 0;
+}
+
+.ask .actions {
+  padding: 10px 12px;
+}
+
+.ask.answered {
+  border-width: 1px;
+  border-color: var(--line);
+}
+
+.ask.answered h2 {
+  background: none;
+  color: var(--muted);
+}
+
+pre {
+  font: 0.82rem/1.55 var(--mono);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 10px 12px;
+  overflow: auto;
+}
+
+pre .add {
+  color: var(--add);
+  background: var(--add-ground);
+}
+
+pre .remove {
+  color: var(--remove);
+  background: var(--remove-ground);
+}
+
+pre .hunk {
+  color: var(--muted);
+}
+
+pre span {
+  display: block;
+  min-width: max-content;
+  min-height: 1.55em;
+}
+
+#composer {
+  position: sticky;
+  bottom: 0;
+  background: var(--ground);
+  padding-block: 8px 12px;
+}
+
+textarea {
+  width: 100%;
+  resize: vertical;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.spacer {
+  flex: 1;
+}
+
+.list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.list > li {
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+
+.list small {
+  display: block;
+  color: var(--muted);
+  margin-bottom: 6px;
+}
+
+#filter,
+#note {
+  flex: 1;
+  width: 100%;
+  margin-bottom: 12px;
+}
+
+.split {
+  display: grid;
+  grid-template-columns: minmax(12rem, 16rem) minmax(0, 1fr);
+  gap: 12px;
+}
+
+#files {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-height: 70vh;
+  overflow: auto;
+}
+
+#files button {
+  width: 100%;
+  text-align: left;
+  border: 0;
+  background: none;
+  padding: 4px 6px;
+  font: 0.82rem/1.5 var(--mono);
+  overflow-wrap: anywhere;
+}
+
+#files button[aria-current="true"] {
+  background: var(--surface);
+  font-weight: 700;
+}
+
+#file {
+  margin: 0;
+  max-height: 70vh;
+}
+
+@media (max-width: 40rem) {
+  #model-form {
+    width: 100%;
+  }
+
+  #model-form input {
+    flex: 1;
+    width: auto;
+  }
+
+  .split {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  #files {
+    max-height: 30vh;
+  }
+}

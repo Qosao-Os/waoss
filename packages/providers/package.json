@@ -1,6 +1,6 @@
 {
   "name": "@waoss/providers",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Model provider adapters for OpenAI and OpenAI-compatible servers.",
   "license": "MIT",
   "type": "module",

@@ -33,6 +33,8 @@ export const DEFAULT_SECRETS = [
   ".pypirc",
   ".git-credentials",
   "credentials.json",
+  // WAOSS keeps its undo history and memory here. Agents must not edit either.
+  ".waoss",
 ];
 
 /** Checked-in templates that hold no real values. */

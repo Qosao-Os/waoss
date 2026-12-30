@@ -1,16 +1,27 @@
 import type { Tool } from "../tool.js";
-import { listDirectoryTool, readFileTool, writeFileTool } from "./files.js";
+import { createCommandTool, type CommandToolOptions } from "./command.js";
+import { deleteFileTool, listDirectoryTool, readFileTool, writeFileTool } from "./files.js";
+import { createGitWriteTools } from "./git-write.js";
 import { createGitTools } from "./git.js";
+import { createGitHubTools, type GitHubOptions } from "./github.js";
 import { searchFilesTool, searchTextTool } from "./search.js";
 import { createTestTool, type TestRunnerOptions } from "./tests.js";
 
-export { createGitTools, createTestTool, listDirectoryTool, readFileTool, writeFileTool };
+export { createCommandTool, createGitTools, createTestTool };
+export { deleteFileTool, listDirectoryTool, readFileTool, writeFileTool };
 export { searchFilesTool, searchTextTool };
-export type { TestRunnerOptions };
+export type { CommandToolOptions, TestRunnerOptions };
+export { createGitWriteTools };
+export { collectGitChanges } from "./git.js";
+export * from "./github.js";
 
 export interface BuiltinToolOptions {
   /** run_tests only exists when a test command is configured. */
   tests?: TestRunnerOptions;
+  /** Programs run_command may start without asking. */
+  allowedCommands?: readonly string[];
+  /** The GitHub tools only exist when the repository is known. */
+  github?: GitHubOptions;
   env?: NodeJS.ProcessEnv;
 }
 
@@ -19,10 +30,14 @@ export function createBuiltinTools(options: BuiltinToolOptions = {}): Tool[] {
   return [
     readFileTool,
     writeFileTool,
+    deleteFileTool,
+    createCommandTool({ env, allowed: options.allowedCommands }),
     listDirectoryTool,
     searchFilesTool,
     searchTextTool,
     ...createGitTools(env),
+    ...createGitWriteTools(env),
+    ...(options.github ? createGitHubTools({ env, ...options.github }) : []),
     ...(options.tests ? [createTestTool({ env, ...options.tests })] : []),
   ];
 }

@@ -9,6 +9,7 @@ const SECRET_PATTERNS: readonly RegExp[] = [
   /\bgh[pousr]_[A-Za-z0-9]{36,}/g,
   /\bgithub_pat_\w{22,}/g,
   /\bAKIA[0-9A-Z]{16}\b/g,
+  /\bgsk_[A-Za-z0-9]{20,}/g,
   /\bxox[abprs]-[A-Za-z0-9-]{10,}/g,
   /(?<=\bBearer\s+)[\w.~+/-]{20,}=*/g,
 ];

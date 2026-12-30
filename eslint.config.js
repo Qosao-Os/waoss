@@ -7,6 +7,26 @@ export default defineConfig(
   js.configs.recommended,
   tseslint.configs.recommended,
   {
+    // The dashboard's script runs in the browser, not in Node.
+    files: ["packages/server/public/**/*.js"],
+    languageOptions: {
+      globals: Object.fromEntries(
+        [
+          "document",
+          "fetch",
+          "history",
+          "innerHeight",
+          "location",
+          "scrollTo",
+          "scrollY",
+          "sessionStorage",
+          "TextDecoder",
+          "URLSearchParams",
+        ].map((name) => [name, "readonly"]),
+      ),
+    },
+  },
+  {
     rules: {
       "@typescript-eslint/no-unused-vars": [
         "error",

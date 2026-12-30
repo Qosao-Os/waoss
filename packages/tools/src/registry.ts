@@ -5,6 +5,7 @@ import {
   TimeoutError,
   toErrorInfo,
   WaossError,
+  type ChangeRecorder,
   type ToolCall,
   type ToolOutcome,
   type ToolRuntime,
@@ -19,7 +20,11 @@ export type PermissionRule = "allow" | "ask" | "deny";
 export const DEFAULT_PERMISSIONS: Readonly<Record<Permission, PermissionRule>> = {
   read: "allow",
   write: "ask",
+  delete: "ask",
+  command: "ask",
   execute: "ask",
+  git: "ask",
+  publish: "ask",
 };
 
 const DEFAULT_TIMEOUT_MS = 30_000;
@@ -41,6 +46,8 @@ export interface ToolRegistryOptions {
   approve?: Approver;
   /** Exact values to strip from tool output, such as API keys. */
   secrets?: readonly string[];
+  /** Told about file changes made by tools. */
+  recorder?: ChangeRecorder;
 }
 
 export class ToolRegistry implements ToolRuntime {
@@ -49,12 +56,14 @@ export class ToolRegistry implements ToolRuntime {
   private readonly rules: Record<Permission, PermissionRule>;
   private readonly approve: Approver | undefined;
   private readonly secrets: readonly string[];
+  private readonly recorder: ChangeRecorder | undefined;
 
   constructor(options: ToolRegistryOptions) {
     this.workspace = options.workspace;
     this.rules = { ...DEFAULT_PERMISSIONS, ...options.permissions };
     this.approve = options.approve;
     this.secrets = options.secrets ?? [];
+    this.recorder = options.recorder;
   }
 
   register(...tools: Tool[]): this {
@@ -82,7 +91,8 @@ export class ToolRegistry implements ToolRuntime {
   specs(): ToolSpec[] {
     const usable = (tool: Tool) => {
       const rule = this.rules[tool.permission];
-      return rule === "allow" || (rule === "ask" && this.approve !== undefined);
+      if (rule === "allow") return true;
+      return rule === "ask" && (this.approve !== undefined || tool.preapproved !== undefined);
     };
     return this.list().filter(usable).map(toSpec);
   }
@@ -97,7 +107,9 @@ export class ToolRegistry implements ToolRuntime {
 
     try {
       const input = parseInput(tool, call.arguments);
-      if (rule === "ask" && !(await this.askApproval(tool, input, signal))) {
+      const context = { workspace: this.workspace, signal };
+      const preapproved = tool.preapproved?.(input, context) === true;
+      if (rule === "ask" && !preapproved && !(await this.askApproval(tool, input, signal))) {
         return failure("permission_denied", `${tool.name} was not approved.`);
       }
       const output = await this.execute(tool, input, signal);
@@ -128,7 +140,7 @@ export class ToolRegistry implements ToolRuntime {
     const combined = AbortSignal.any([signal, timeout.signal]);
 
     try {
-      const context = { workspace: this.workspace, signal: combined };
+      const context = { workspace: this.workspace, signal: combined, recorder: this.recorder };
       const output = await abortable(tool.handler(input, context), combined);
       if (!tool.output) return output;
       const checked = tool.output.safeParse(output);

@@ -1,7 +1,6 @@
 import { readFile, writeFile } from "node:fs/promises";
-import { PassThrough, Writable } from "node:stream";
-import { main, type CliIO } from "@waoss/cli";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { local, waoss as runCli, type Options } from "./helpers/cli.js";
 import { chatText, chatToolCall, closeServers, fakeServer, json } from "./helpers/fake-server.js";
 import { gitInit, makeProject, removeProjects } from "./helpers/project.js";
 
@@ -10,45 +9,13 @@ afterEach(async () => {
   await removeProjects();
 });
 
-interface Options {
-  env?: NodeJS.ProcessEnv;
-  /** Lines typed at the terminal, one per prompt. Leaving it out means no terminal. */
-  typed?: string[];
-}
+let home: string;
+beforeEach(async () => {
+  home = (await makeProject()).root;
+});
 
-/** Runs `waoss` in a project and captures what it printed. */
-async function waoss(cwd: string, args: string[], { env = {}, typed }: Options = {}) {
-  const stdin = new PassThrough();
-  const answers = [...(typed ?? [])];
-  let stdout = "";
-  let stderr = "";
-  const capture = (keep: (text: string) => void) =>
-    new Writable({
-      write(chunk, _encoding, done) {
-        keep(String(chunk));
-        done();
-      },
-    });
-
-  const io: CliIO = {
-    cwd,
-    env: { PATH: process.env["PATH"], ...env },
-    stdin,
-    stdout: capture((text) => (stdout += text)),
-    stderr: capture((text) => {
-      stderr += text;
-      // Answer each prompt as it appears, like someone at the keyboard.
-      if (!text.endsWith("> ") && !text.endsWith("[y/N] ")) return;
-      const answer = answers.shift();
-      setImmediate(() => (answer === undefined ? stdin.end() : stdin.write(`${answer}\n`)));
-    }),
-    interactive: typed !== undefined,
-  };
-  const code = await main(args, io);
-  return { code, stdout, stderr };
-}
-
-const local = (url: string) => ({ WAOSS_BASE_URL: url, WAOSS_MODEL: "test-model" });
+/** Runs `waoss` with this test's own settings folder. */
+const waoss = (cwd: string, args: string[], options?: Options) => runCli(home, cwd, args, options);
 
 describe("waoss init", () => {
   it("writes a config with the test command it found", async () => {
@@ -61,7 +28,7 @@ describe("waoss init", () => {
     const config = JSON.parse(await readFile(project.path("waoss.config.json"), "utf8"));
     expect(config).toEqual({
       testCommand: ["pnpm", "test"],
-      permissions: { write: "ask", execute: "ask" },
+      permissions: { write: "ask", delete: "ask", command: "ask", execute: "ask" },
     });
   });
 

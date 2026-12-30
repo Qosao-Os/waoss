@@ -1,11 +1,38 @@
 # Providers
 
-Two adapters are included.
+| Name         | Address                          | Key                  |
+| ------------ | -------------------------------- | -------------------- |
+| `openai`     | `https://api.openai.com/v1`      | `OPENAI_API_KEY`     |
+| `openrouter` | `https://openrouter.ai/api/v1`   | `OPENROUTER_API_KEY` |
+| `groq`       | `https://api.groq.com/openai/v1` | `GROQ_API_KEY`       |
+| `ollama`     | `http://localhost:11434/v1`      | none                 |
+| `lmstudio`   | `http://localhost:1234/v1`       | none                 |
 
-- `responses`: OpenAI's Responses API. Used by default for `api.openai.com`. Nothing is
-  stored on the server (`store: false`), and encrypted reasoning travels with the history.
-- `chat-completions`: the older, widely copied format. Used by default for any other
-  base URL.
+```sh
+waoss use ollama a-model-you-have-pulled    # saved for next time
+waoss --provider groq -m some-model run "..."   # just this once
+```
+
+For any other OpenAI-compatible server:
+
+```sh
+export WAOSS_API_KEY=key-if-it-needs-one
+waoss use custom some-model --base-url https://llm.example.internal/v1
+```
+
+`WAOSS_PROVIDER`, `WAOSS_BASE_URL` and `WAOSS_MODEL` do the same from the environment.
+
+## Which key goes where
+
+Each service's key is sent to that service and nowhere else. An address you type gets
+`WAOSS_API_KEY`, never your OpenAI or Groq key. A project file cannot set an address at
+all.
+
+## Adapters
+
+- `responses`: OpenAI's Responses API, used for `openai`. Nothing is stored on the
+  server (`store: false`), and encrypted reasoning travels with the history.
+- `chat-completions`: the older, widely copied format, used for everything else.
 
 Override the choice with `WAOSS_API` or `--api`.
 

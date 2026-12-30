@@ -1,6 +1,6 @@
 {
   "name": "@waoss/agents",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "The bounded agent loop.",
   "license": "MIT",
   "type": "module",
@@ -17,6 +17,7 @@
     "node": ">=20.19"
   },
   "dependencies": {
-    "@waoss/core": "workspace:*"
+    "@waoss/core": "workspace:*",
+    "zod": "^4.6.0"
   }
 }

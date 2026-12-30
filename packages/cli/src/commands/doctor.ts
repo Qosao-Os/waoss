@@ -1,10 +1,11 @@
 import { printable, toErrorInfo } from "@waoss/core";
-import { isOpenAiUrl, listModels, resolveEndpoint } from "@waoss/providers";
-import { findExecutable } from "@waoss/tools";
+import { listModels, resolveEndpoint, serviceAt, type ProviderSettings } from "@waoss/providers";
+import { findExecutable, isTermux } from "@waoss/tools";
 import { CONFIG_FILE } from "../config.js";
 import { line, type CliIO } from "../io.js";
 import {
   createRegistry,
+  isLite,
   openProject,
   settingsFor,
   type GlobalFlags,
@@ -30,19 +31,21 @@ export async function doctor(
   report(supported ? "ok" : "fail", "Node.js", supported ? node : `${node}, need 20.19 or newer`);
 
   let project: Project;
+  let settings: ProviderSettings;
   try {
     project = await openProject(flags, io);
+    settings = settingsFor(flags, project, io.env);
   } catch (error) {
-    report("fail", "Project", toErrorInfo(error).message);
+    report("fail", "Setup", toErrorInfo(error).message);
     return 1;
   }
   report("ok", "Project", project.workspace.root);
   if (project.hasConfig) report("ok", "Config", CONFIG_FILE);
   else report("warn", "Config", "none (`waoss init` creates one)");
 
-  const settings = settingsFor(flags, project.config, io.env);
+  report("ok", "Provider", settings.provider);
   if (settings.model) report("ok", "Model", settings.model);
-  else report("fail", "Model", "not set (--model or WAOSS_MODEL)");
+  else report("fail", "Model", "not set (`waoss use`, --model or WAOSS_MODEL)");
 
   try {
     resolveEndpoint(settings);
@@ -54,7 +57,7 @@ export async function doctor(
     report("warn", "Endpoint", "OPENAI_BASE_URL is ignored. Use WAOSS_BASE_URL.");
   }
   if (settings.apiKey) report("ok", "API key", "set");
-  else if (isOpenAiUrl(settings.baseUrl)) {
+  else if (serviceAt(settings.baseUrl)) {
     report("fail", "API key", `${settings.keyVariable} is not set`);
   } else report("ok", "API key", "none (fine for most local servers)");
 
@@ -65,6 +68,12 @@ export async function doctor(
   if (status.ok) report("ok", "git", "repository found");
   else report("warn", "git", status.error.message);
 
+  if (project.github) {
+    const token = io.env["GITHUB_TOKEN"] || io.env["GH_TOKEN"];
+    const slug = `${project.github.owner}/${project.github.name}`;
+    report(token ? "ok" : "warn", "GitHub", token ? slug : `${slug} (no GITHUB_TOKEN)`);
+  }
+
   const [program] = project.config.testCommand ?? [];
   if (!program) {
     report("warn", "Tests", "no testCommand, so agents cannot run tests");
@@ -72,6 +81,19 @@ export async function doctor(
     const found = await findExecutable(program, { cwd: project.workspace.root, env: io.env });
     if (found) report("ok", "Tests", project.config.testCommand!.join(" "));
     else report("warn", "Tests", `cannot find the program ${program}`);
+  }
+
+  if (isLite(flags, project.user, io.env)) report("ok", "Lite mode", "on (smaller requests)");
+  if (isTermux(io.env)) {
+    if (
+      project.workspace.root.startsWith("/storage/") ||
+      project.workspace.root.startsWith("/sdcard")
+    ) {
+      report("warn", "Termux", "shared storage cannot run programs. Keep projects under $HOME.");
+    }
+    if (!io.env["LD_PRELOAD"]) {
+      report("warn", "Termux", "termux-exec is not active, so some scripts may not start.");
+    }
   }
 
   if (flags.online) {

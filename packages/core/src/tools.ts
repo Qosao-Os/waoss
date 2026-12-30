@@ -11,3 +11,28 @@ export interface ToolRuntime {
   /** Bad input and failing tools come back as outcomes. Only an aborted signal throws. */
   run(call: ToolCall, options: { signal: AbortSignal }): Promise<ToolOutcome>;
 }
+
+/** One file as it was before a tool touched it, and as the tool left it. null means absent. */
+export interface FileChange {
+  /** Relative to the project root, with "/" separators. */
+  path: string;
+  before: string | null;
+  after: string | null;
+  /** Permission bits of a removed file, so that restoring keeps it executable. */
+  mode?: number;
+}
+
+/** One entry per file: how it was before the first change and after the last. */
+export function mergeChanges(changes: readonly FileChange[]): FileChange[] {
+  const files = new Map<string, FileChange>();
+  for (const change of changes) {
+    const first = files.get(change.path);
+    files.set(change.path, first ? { ...first, after: change.after } : change);
+  }
+  return [...files.values()];
+}
+
+/** Told about every change before it happens, so that it can be undone. */
+export interface ChangeRecorder {
+  record(change: FileChange): Promise<void>;
+}

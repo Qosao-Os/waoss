@@ -2,24 +2,33 @@
 
 **The open framework for building intelligent coding agents.**
 
-WAOSS (WAOSS AI Coder Framework Toolkit) is a TypeScript framework for agents that work
-on code, plus a small command line tool built on it. The agent reads your project,
-searches it, looks at the git diff, edits files and runs your tests. Anything that
-changes a file or runs code asks you first.
+WAOSS (WAOSS AI Coder Framework Toolkit) is a coding agent you run on your own machine,
+and the TypeScript framework it is built from. It reads your project, edits files, runs
+your tests and reviews what it changed. Anything that changes something asks you first,
+and you can take it back afterwards.
 
-This is version 0.1, the first of five planned stages. It is useful already, and it is
-honest about what is missing: see the [roadmap](#roadmap).
+This is version 0.2. It is young: see [what is still missing](#what-is-missing).
 
-## What you get
+## What it does
 
-- An agent loop with hard limits on model calls, tool calls, time and context size
-- OpenAI's Responses API, and any server that speaks Chat Completions
-  (Ollama, LM Studio, vLLM and others)
-- Tools for reading, writing, listing and searching files, `git status`, `git diff`
-  and running your tests
-- File access that stays inside the project and never reads `.env` or private keys
-- Your own tools and providers, typed with [Zod](https://zod.dev)
-- The `waoss` command: one-off tasks, an interactive session, and a `doctor` check
+- **Chat about a project.** `waoss agent` answers questions and makes changes, and
+  remembers the conversation. `--continue` picks up where you left off.
+- **Tests after every change.** Tell it your test command once. If the tests fail, the
+  agent gets the output and two chances to fix it.
+- **Review before you accept.** Built-in checks look at every change for leaked keys,
+  injection, silent errors and similar. `--review` adds a review by the model.
+  `waoss review` checks your own uncommitted work.
+- **A team, when one agent is not enough.** `waoss team` has a coder, a tester, a
+  debugger and a reviewer take turns.
+- **Undo.** `waoss undo` puts files back the way they were before the last task.
+- **Memory.** Your preferences, the shape of the project and recent tasks.
+- **A web dashboard.** `waoss dashboard` gives you chat, diffs, approvals and undo in
+  the browser.
+- **GitHub.** Read issues, create branches, commit, push and open pull requests.
+- **Docs.** `waoss docs` writes a README, an API reference and setup notes.
+- **Your choice of model.** OpenAI, OpenRouter, Groq, Ollama, LM Studio or any server
+  that speaks Chat Completions.
+- **Android.** Runs in Termux, with smaller requests by default.
 
 ## Install
 
@@ -34,58 +43,86 @@ pnpm install
 pnpm build
 ```
 
-`pnpm waoss` now runs the CLI. Use `-C` to point it at the project you want to work on.
+`pnpm waoss` now runs the CLI. The examples below write `waoss` for short. Use `-C` to
+point it at the project you want to work on.
+
+On Android, run `sh scripts/termux-setup.sh` inside Termux instead. It also gives you a
+`waoss` command. See [docs/termux.md](docs/termux.md).
 
 ## Quick start
 
-```sh
-export WAOSS_MODEL=your-model-id
-export OPENAI_API_KEY=your-key
-
-pnpm waoss -C ../my-project doctor --online
-pnpm waoss -C ../my-project init
-pnpm waoss -C ../my-project run "Find out why the tests fail and fix it"
-```
-
-Before it writes a file, you see the change and answer `y` or `n`. Before it runs the
-tests, you see the command. `pnpm waoss -C ../my-project agent` keeps the conversation
-going instead of stopping after one task.
-
-## Providers
-
-WAOSS reads settings from the environment. It does not load `.env` files by itself.
-
-| Variable         | Meaning                                                      |
-| ---------------- | ------------------------------------------------------------ |
-| `WAOSS_MODEL`    | Model id. `pnpm waoss models` lists what your server offers. |
-| `OPENAI_API_KEY` | Sent to `api.openai.com` and nowhere else.                   |
-| `WAOSS_BASE_URL` | Another OpenAI-compatible server.                            |
-| `WAOSS_API_KEY`  | Key for that server, if it needs one.                        |
-| `WAOSS_API`      | `responses` or `chat-completions`. Usually picked for you.   |
-
-A local model, for example with Ollama:
+Pick a model. This is saved for all your projects.
 
 ```sh
-export WAOSS_BASE_URL=http://localhost:11434/v1
-export WAOSS_MODEL=a-model-you-have-pulled   # it has to support tool calls
+export GROQ_API_KEY=your-key
+waoss use groq your-model-id          # or: openai, openrouter, ollama, lmstudio
 ```
 
-There are no Anthropic or Gemini adapters yet. More in [docs/providers.md](docs/providers.md).
+Then, in a project:
 
-## Project settings
-
-`waoss init` writes `waoss.config.json`:
-
-```json
-{
-  "testCommand": ["pnpm", "test"],
-  "permissions": { "write": "ask", "execute": "ask" }
-}
+```sh
+waoss doctor --online                 # is everything set up?
+waoss init                            # tell WAOSS how to run your tests
+waoss run "Find out why the tests fail and fix it"
+waoss agent                           # keep talking
+waoss undo                            # take the last change back
 ```
 
-You can also set `model`, `api`, `instructions`, `exclude`, `testEnv` and `limits`.
-A project file may take permissions away but never grant them, and it cannot change
-where requests are sent. That way a repository you just cloned cannot help itself.
+Before a file is written you see the diff and answer `y` or `n`. Deleting, running a
+command, committing and pushing are each asked about separately.
+
+`waoss models` lists the model ids your provider offers. The model has to support tool
+calls.
+
+## Commands
+
+| Command                   | What it does                                   |
+| ------------------------- | ---------------------------------------------- |
+| `run <task>`              | Do one task and exit                           |
+| `agent`                   | Interactive session, `/help` lists what it has |
+| `team <task>`             | Coder, tester, debugger and reviewer           |
+| `review`                  | Check your uncommitted changes                 |
+| `undo`, `changes`         | Take changes back, list them                   |
+| `memory`, `sessions`      | What is remembered                             |
+| `use <provider> [model]`  | Switch model                                   |
+| `issues`, `issue`, `fix`  | GitHub issues                                  |
+| `docs`                    | Write documentation                            |
+| `dashboard`               | Open the browser interface                     |
+| `doctor`, `tools`, `init` | Setup                                          |
+
+Options and exit codes are in [docs/getting-started.md](docs/getting-started.md).
+
+## Permissions
+
+Reading is allowed. Everything else asks, one kind at a time:
+
+| Permission | Covers                         | Skip the question with      |
+| ---------- | ------------------------------ | --------------------------- |
+| write      | Creating and editing files     | `--allow-write`             |
+| delete     | Deleting files                 | `--allow-delete`            |
+| execute    | Running your tests             | `--allow-execute`           |
+| command    | Running any other program      | `--allow-command <program>` |
+| git        | Branches and commits           | `--allow-git`               |
+| publish    | Pushing, opening pull requests | cannot be skipped           |
+
+Without a terminal there is nobody to ask, so the answer is no.
+
+A project's `waoss.config.json` may take permissions away but never grant them, and it
+cannot choose where requests are sent. That way a repository you just cloned cannot help
+itself.
+
+## Security
+
+- Paths are resolved inside the project. `..`, absolute paths and escaping symlinks are refused.
+- `.env` files, keys and similar are never read, searched, diffed or committed.
+- Commands run without a shell. `sudo` is always refused.
+- The dashboard listens on your own machine only and needs a token.
+
+**This is not a sandbox.** Your tests are code, and the agent may have just edited that
+code. A command you approve can do anything you can do, and `undo` does not reverse it.
+Use a container or VM for projects you do not trust. Read
+[docs/security.md](docs/security.md) before relying on any of this, and
+[SECURITY.md](SECURITY.md) to report a problem.
 
 ## Using it as a library
 
@@ -109,72 +146,32 @@ console.log(result.status, result.output);
 ```
 
 `run` does not throw when the model or a tool fails. Check `result.status`.
-The [examples](examples) folder has four complete programs.
-
-## Writing a tool
-
-```ts
-import { defineTool, ToolRegistry } from "@waoss/tools";
-import { Workspace } from "@waoss/workspace";
-import { z } from "zod";
-
-const countLines = defineTool({
-  name: "count_lines",
-  description: "Count the lines in a text file.",
-  permission: "read",
-  input: z.strictObject({ path: z.string() }),
-  async handler({ path }, { workspace }) {
-    // Reading through the workspace keeps the path inside the project.
-    const { content } = await workspace.readFile(path);
-    return { lines: content.split("\n").length };
-  },
-});
-
-const workspace = await Workspace.open({ root: "." });
-export const tools = new ToolRegistry({ workspace }).register(countLines);
-```
-
-Arguments are validated before your handler sees them. Details in
-[docs/tools.md](docs/tools.md).
-
-## Plugins
-
-Not built yet. Until then, a tool or provider is ordinary code that you import and
-register yourself, so nothing third-party runs unless you wrote the `import`.
-
-## Security
-
-- Paths are resolved inside the project. `..`, absolute paths and escaping symlinks are refused.
-- `.env` files, keys and similar are never read, searched or diffed.
-- Reading is allowed. Writing and running tests ask. No terminal means no.
-- There is no shell tool. The only commands run are git and your configured test command.
-
-**This is not a sandbox.** Your tests are code, and the agent may have just edited that
-code. Use `--allow-execute` only in projects you trust, and use a container or VM when
-you do not. Read [docs/security.md](docs/security.md) before relying on any of this, and
-[SECURITY.md](SECURITY.md) to report a problem.
+The [examples](examples) folder has four complete programs. Writing your own tool is
+covered in [docs/tools.md](docs/tools.md), and your own provider in
+[docs/providers.md](docs/providers.md).
 
 ## How it is put together
 
-| Package            | Job                                        |
-| ------------------ | ------------------------------------------ |
-| `@waoss/core`      | Shared types, errors, redaction            |
-| `@waoss/workspace` | File access limited to one project         |
-| `@waoss/tools`     | Tool registry, permissions, built-in tools |
-| `@waoss/providers` | Model adapters                             |
-| `@waoss/agents`    | The agent loop                             |
-| `@waoss/cli`       | The `waoss` command                        |
+| Package            | Job                                          |
+| ------------------ | -------------------------------------------- |
+| `@waoss/core`      | Shared types, errors, redaction, diffs       |
+| `@waoss/workspace` | File access limited to one project           |
+| `@waoss/tools`     | Tool registry, permissions, built-in tools   |
+| `@waoss/providers` | Model adapters and provider presets          |
+| `@waoss/agents`    | Agent loop, review, test-and-fix, the team   |
+| `@waoss/memory`    | Undo history, memory, sessions, project scan |
+| `@waoss/server`    | The dashboard                                |
+| `@waoss/cli`       | The `waoss` command                          |
 
 See [docs/architecture.md](docs/architecture.md).
 
-## Roadmap
+## What is missing
 
-1. **Done:** core, agent loop, providers, tools, workspace, CLI
-2. Memory, smarter context handling, model routing, Anthropic and Gemini adapters,
-   a permission-controlled terminal tool
-3. Multiple agents, plugins, evaluations
-4. HTTP API and dashboard
-5. Hardening and published packages
+- Anthropic and Gemini adapters (their models work through OpenRouter)
+- Plugins. A tool is ordinary code that you import and register yourself.
+- Packages on npm
+- Windows is not tested
+- The adapters are tested against a fake server, not against every real provider
 
 ## Contributing
 

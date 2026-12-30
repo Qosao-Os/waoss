@@ -1,6 +1,6 @@
 {
   "name": "@waoss/core",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Shared types, errors and helpers for WAOSS.",
   "license": "MIT",
   "type": "module",

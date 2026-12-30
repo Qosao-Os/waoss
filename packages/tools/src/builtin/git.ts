@@ -1,75 +1,78 @@
-import { WaossError } from "@waoss/core";
+import { WaossError, type FileChange } from "@waoss/core";
+import { WorkspaceError, type Workspace } from "@waoss/workspace";
 import { z } from "zod";
-import { findExecutable, runProcess, safeEnv, type ProcessResult } from "../process.js";
-import { defineTool, type Tool, type ToolContext } from "../tool.js";
-import { isOrdinaryRepository } from "./repository.js";
+import { createGit } from "../git-runner.js";
+import { defineTool, type Tool } from "../tool.js";
 
 const MAX_DIFF_BYTES = 24_000;
 const MAX_CHANGES = 200;
+const MAX_REVIEWED_FILES = 100;
 
-// Repository configuration can name programs for git to run. These switch off the
-// ones that "status" and "diff" would otherwise start.
-const SAFE_GIT = [
-  "--no-optional-locks",
-  "--literal-pathspecs",
-  ...["core.fsmonitor=false", "core.hooksPath=/dev/null", "core.quotePath=false", "color.ui=false"]
-    .concat("safe.bareRepository=explicit")
-    .flatMap((setting) => ["-c", setting]),
-];
+/**
+ * The uncommitted (or only the staged) changes with full before and after text,
+ * for review. Excluded and binary files are counted as skipped, never read.
+ */
+export async function collectGitChanges(
+  workspace: Workspace,
+  env: NodeJS.ProcessEnv,
+  options: { staged?: boolean } = {},
+): Promise<{ changes: FileChange[]; skipped: number }> {
+  const { git, inspect } = createGit(env);
+  const context = { workspace, signal: AbortSignal.timeout(60_000) };
+  const noFilters = await inspect(context);
+  const prefix = (await git(context, ["rev-parse", "--show-prefix"])).stdout.trim();
+  const status = await git(context, [
+    ...noFilters,
+    "status",
+    "--porcelain=v1",
+    "-z",
+    "--no-renames",
+    "--untracked-files=all",
+    "--ignore-submodules=all",
+    "--",
+    ".",
+  ]);
+
+  /** null when that version does not exist, undefined when it is not text. */
+  const blob = async (spec: string) => {
+    try {
+      const result = await git(context, ["cat-file", "blob", spec]);
+      return result.truncated || result.stdout.includes("\0") ? undefined : result.stdout;
+    } catch (error) {
+      if (error instanceof WaossError && error.code === "git_failed") return null;
+      throw error;
+    }
+  };
+  const current = async (file: string) => {
+    try {
+      const content = await workspace.readFile(file);
+      return content.truncated ? undefined : content.content;
+    } catch (error) {
+      if (!(error instanceof WorkspaceError)) throw error;
+      return error.code === "not_found" ? null : undefined;
+    }
+  };
+
+  const changes: FileChange[] = [];
+  let skipped = 0;
+  for (const record of status.stdout.split("\0").filter(Boolean)) {
+    const code = record.slice(0, 2);
+    const file = record.slice(3).slice(prefix.length);
+    if (options.staged && (code[0] === " " || code[0] === "?")) continue;
+    if (workspace.isExcluded(file) || changes.length >= MAX_REVIEWED_FILES) {
+      skipped++;
+      continue;
+    }
+    const before = await blob(`HEAD:./${file}`);
+    const after = options.staged ? await blob(`:./${file}`) : await current(file);
+    if (before === undefined || after === undefined) skipped++;
+    else if (before !== after) changes.push({ path: file, before, after });
+  }
+  return { changes, skipped };
+}
 
 export function createGitTools(env: NodeJS.ProcessEnv): Tool[] {
-  async function git(
-    context: ToolContext,
-    args: string[],
-    maxOutputBytes = 1024 * 1024,
-  ): Promise<ProcessResult> {
-    const cwd = context.workspace.root;
-    const executable = await findExecutable("git", { cwd, env, skipInside: cwd });
-    if (!executable) throw new WaossError("git_unavailable", "git was not found on PATH.");
-
-    const result = await runProcess(executable, [...SAFE_GIT, ...args], {
-      cwd,
-      env: safeEnv(env),
-      signal: context.signal,
-      timeoutMs: 20_000,
-      maxOutputBytes,
-      keep: "start",
-    });
-    if (result.exitCode !== 0) {
-      if (/not a git repository/i.test(result.stderr)) {
-        throw new WaossError("not_a_git_repository", "The project is not a git repository.");
-      }
-      throw new WaossError("git_failed", result.stderr.trim().slice(0, 500) || "git failed.");
-    }
-    return result;
-  }
-
-  /** Refuses odd repositories, and returns the settings that switch off their filters. */
-  async function inspect(context: ToolContext): Promise<string[]> {
-    const where = await git(context, ["rev-parse", "--show-toplevel", "--absolute-git-dir"]);
-    const [top = "", gitDir = ""] = where.stdout.split("\n");
-    if (!(await isOrdinaryRepository(context.workspace.root, top, gitDir))) {
-      const message = "This repository points somewhere unexpected, so it will not be read.";
-      throw new WaossError("untrusted_repository", message);
-    }
-
-    // A filter is a program that status and diff run over changed files. Your own
-    // (in your user config) stay on. Ones that came with the folder are switched off.
-    const config = await git(context, ["config", "--show-scope", "--name-only", "--list"]);
-    const filters = new Set<string>();
-    for (const line of config.stdout.split("\n")) {
-      const match = /^(?:local|worktree)\tfilter\.(.+)\.[a-z]+$/.exec(line);
-      if (match?.[1]) filters.add(match[1]);
-    }
-    return [...filters].flatMap((name) => {
-      // "-c key=value" splits at the first "=", so such a name cannot be overridden.
-      if (name.includes("=")) {
-        throw new WaossError("untrusted_repository", `Cannot switch off the filter "${name}".`);
-      }
-      const settings = ["clean=", "smudge=", "process=", "required=false"];
-      return settings.flatMap((setting) => ["-c", `filter.${name}.${setting}`]);
-    });
-  }
+  const { git, inspect } = createGit(env);
 
   const gitStatus = defineTool({
     name: "git_status",
@@ -157,7 +160,7 @@ export function createGitTools(env: NodeJS.ProcessEnv): Tool[] {
           "--",
           ...visible.slice(0, MAX_CHANGES),
         ],
-        MAX_DIFF_BYTES,
+        { maxOutputBytes: MAX_DIFF_BYTES },
       );
       const truncated = names.truncated || result.truncated || visible.length > MAX_CHANGES;
       return { diff: result.stdout, hiddenFiles, truncated };
